@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friends Flight Finder - Simple Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .airport-input {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-indigo-900 mb-2">Friends Flight Finder</h1>
+            <p class="text-gray-600">Travelling with friends living in different countries? Find the best flight options for everyone.</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+            
+            <!-- Departure Airports Section -->
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-3">
+                    Where is everyone flying from?
+                </label>
+                <div id="departureAirports" class="space-y-3">
+                    <!-- Airport inputs will be added here -->
+                </div>
+                <button 
+                    onclick="addAirportInput()" 
+                    class="mt-3 text-indigo-600 hover:text-indigo-800 font-medium text-sm flex items-center gap-1 transition-colors"
+                >
+                    <span class="text-xl">+</span> Add another friend's airport
+                </button>
+            </div>
+
+            <!-- Destination Airport -->
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                    Where are you meeting?
+                </label>
+                <div id="destinationContainer"></div>
+            </div>
+
+            <!-- Date Range -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Departure Date
+                    </label>
+                    <input 
+                        type="date" 
+                        id="departureDate" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Return Date (optional)
+                    </label>
+                    <input 
+                        type="date" 
+                        id="returnDate" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    />
+                </div>
+            </div>
+
+            <!-- Search Button -->
+            <button 
+                onclick="searchFlights()" 
+                id="searchButton"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-lg transition-colors shadow-lg hover:shadow-xl"
+            >
+                Search Flights
+            </button>
+
+            <!-- Results Section -->
+            <div id="results" class="mt-8 hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Flight Searches</h2>
+                <div id="resultsList" class="space-y-4">
+                    <!-- Results will be displayed here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Box -->
+        <div class="mt-6 bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+            <p class="text-sm text-indigo-900">
+                <strong>💡 How it works:</strong> Start typing an airport name, city, or code (like "Milan", "MXP", or "Malpensa"). 
+                Select from the dropdown to see all airports for that city. Then compare prices across all friends on Google Flights!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let airportCount = 0;
+
+        // Comprehensive airport database
+        const airports = [
+            // Milan airports
+            { code: 'MXP', name: 'Milan Malpensa', city: 'Milan', country: 'Italy' },
+            { code: 'LIN', name: 'Milan Linate', city: 'Milan', country: 'Italy' },
+            { code: 'BGY', name: 'Milan Bergamo', city: 'Milan', country: 'Italy' },
+            
+            // Major European airports
+            { code: 'LHR', name: 'London Heathrow', city: 'London', country: 'UK' },
+            { code: 'LGW', name: 'London Gatwick', city: 'London', country: 'UK' },
+            { code: 'STN', name: 'London Stansted', city: 'London', country: 'UK' },
+            { code: 'LTN', name: 'London Luton', city: 'London', country: 'UK' },
+            { code: 'LCY', name: 'London City', city: 'London', country: 'UK' },
+            { code: 'CDG', name: 'Paris Charles de Gaulle', city: 'Paris', country: 'France' },
+            { code: 'ORY', name: 'Paris Orly', city: 'Paris', country: 'France' },
+            { code: 'BVA', name: 'Paris Beauvais', city: 'Paris', country: 'France' },
+            { code: 'FCO', name: 'Rome Fiumicino', city: 'Rome', country: 'Italy' },
+            { code: 'CIA', name: 'Rome Ciampino', city: 'Rome', country: 'Italy' },
+            { code: 'MAD', name: 'Madrid Barajas', city: 'Madrid', country: 'Spain' },
+            { code: 'BCN', name: 'Barcelona El Prat', city: 'Barcelona', country: 'Spain' },
+            { code: 'AMS', name: 'Amsterdam Schiphol', city: 'Amsterdam', country: 'Netherlands' },
+            { code: 'FRA', name: 'Frankfurt', city: 'Frankfurt', country: 'Germany' },
+            { code: 'MUC', name: 'Munich', city: 'Munich', country: 'Germany' },
+            { code: 'BER', name: 'Berlin Brandenburg', city: 'Berlin', country: 'Germany' },
+            { code: 'ZRH', name: 'Zurich', city: 'Zurich', country: 'Switzerland' },
+            { code: 'GVA', name: 'Geneva', city: 'Geneva', country: 'Switzerland' },
+            { code: 'VCE', name: 'Venice Marco Polo', city: 'Venice', country: 'Italy' },
+            { code: 'NAP', name: 'Naples', city: 'Naples', country: 'Italy' },
+            { code: 'PMI', name: 'Palma de Mallorca', city: 'Palma', country: 'Spain' },
+            { code: 'LIS', name: 'Lisbon', city: 'Lisbon', country: 'Portugal' },
+            { code: 'VIE', name: 'Vienna', city: 'Vienna', country: 'Austria' },
+            { code: 'CPH', name: 'Copenhagen', city: 'Copenhagen', country: 'Denmark' },
+            { code: 'OSL', name: 'Oslo', city: 'Oslo', country: 'Norway' },
+            { code: 'ARN', name: 'Stockholm Arlanda', city: 'Stockholm', country: 'Sweden' },
+            { code: 'HEL', name: 'Helsinki', city: 'Helsinki', country: 'Finland' },
+            { code: 'ATH', name: 'Athens', city: 'Athens', country: 'Greece' },
+            { code: 'IST', name: 'Istanbul', city: 'Istanbul', country: 'Turkey' },
+            { code: 'DUB', name: 'Dublin', city: 'Dublin', country: 'Ireland' },
+            { code: 'BRU', name: 'Brussels', city: 'Brussels', country: 'Belgium' },
+            { code: 'PRG', name: 'Prague', city: 'Prague', country: 'Czech Republic' },
+            { code: 'WAW', name: 'Warsaw', city: 'Warsaw', country: 'Poland' },
+            { code: 'BUD', name: 'Budapest', city: 'Budapest', country: 'Hungary' },
+            
+            // North America
+            { code: 'JFK', name: 'New York JFK', city: 'New York', country: 'USA' },
+            { code: 'LGA', name: 'New York LaGuardia', city: 'New York', country: 'USA' },
+            { code: 'EWR', name: 'Newark', city: 'New York/Newark', country: 'USA' },
+            { code: 'LAX', name: 'Los Angeles', city: 'Los Angeles', country: 'USA' },
+            { code: 'SFO', name: 'San Francisco', city: 'San Francisco', country: 'USA' },
+            { code: 'ORD', name: 'Chicago O\'Hare', city: 'Chicago', country: 'USA' },
+            { code: 'MDW', name: 'Chicago Midway', city: 'Chicago', country: 'USA' },
+            { code: 'MIA', name: 'Miami', city: 'Miami', country: 'USA' },
+            { code: 'DFW', name: 'Dallas/Fort Worth', city: 'Dallas', country: 'USA' },
+            { code: 'SEA', name: 'Seattle', city: 'Seattle', country: 'USA' },
+            { code: 'BOS', name: 'Boston', city: 'Boston', country: 'USA' },
+            { code: 'ATL', name: 'Atlanta', city: 'Atlanta', country: 'USA' },
+            { code: 'DEN', name: 'Denver', city: 'Denver', country: 'USA' },
+            { code: 'LAS', name: 'Las Vegas', city: 'Las Vegas', country: 'USA' },
+            { code: 'PHX', name: 'Phoenix', city: 'Phoenix', country: 'USA' },
+            { code: 'IAH', name: 'Houston', city: 'Houston', country: 'USA' },
+            { code: 'MCO', name: 'Orlando', city: 'Orlando', country: 'USA' },
+            { code: 'SAN', name: 'San Diego', city: 'San Diego', country: 'USA' },
+            { code: 'YYZ', name: 'Toronto Pearson', city: 'Toronto', country: 'Canada' },
+            { code: 'YVR', name: 'Vancouver', city: 'Vancouver', country: 'Canada' },
+            { code: 'YUL', name: 'Montreal', city: 'Montreal', country: 'Canada' },
+            { code: 'MEX', name: 'Mexico City', city: 'Mexico City', country: 'Mexico' },
+            
+            // Asia
+            { code: 'NRT', name: 'Tokyo Narita', city: 'Tokyo', country: 'Japan' },
+            { code: 'HND', name: 'Tokyo Haneda', city: 'Tokyo', country: 'Japan' },
+            { code: 'KIX', name: 'Osaka Kansai', city: 'Osaka', country: 'Japan' },
+            { code: 'ICN', name: 'Seoul Incheon', city: 'Seoul', country: 'South Korea' },
+            { code: 'GMP', name: 'Seoul Gimpo', city: 'Seoul', country: 'South Korea' },
+            { code: 'PEK', name: 'Beijing Capital', city: 'Beijing', country: 'China' },
+            { code: 'PVG', name: 'Shanghai Pudong', city: 'Shanghai', country: 'China' },
+            { code: 'HKG', name: 'Hong Kong', city: 'Hong Kong', country: 'Hong Kong' },
+            { code: 'SIN', name: 'Singapore Changi', city: 'Singapore', country: 'Singapore' },
+            { code: 'BKK', name: 'Bangkok Suvarnabhumi', city: 'Bangkok', country: 'Thailand' },
+            { code: 'DMK', name: 'Bangkok Don Mueang', city: 'Bangkok', country: 'Thailand' },
+            { code: 'KUL', name: 'Kuala Lumpur', city: 'Kuala Lumpur', country: 'Malaysia' },
+            { code: 'DEL', name: 'Delhi', city: 'Delhi', country: 'India' },
+            { code: 'BOM', name: 'Mumbai', city: 'Mumbai', country: 'India' },
+            { code: 'DXB', name: 'Dubai', city: 'Dubai', country: 'UAE' },
+            { code: 'DOH', name: 'Doha', city: 'Doha', country: 'Qatar' },
+            { code: 'AUH', name: 'Abu Dhabi', city: 'Abu Dhabi', country: 'UAE' },
+            
+            // Oceania
+            { code: 'SYD', name: 'Sydney', city: 'Sydney', country: 'Australia' },
+            { code: 'MEL', name: 'Melbourne', city: 'Melbourne', country: 'Australia' },
+            { code: 'BNE', name: 'Brisbane', city: 'Brisbane', country: 'Australia' },
+            { code: 'PER', name: 'Perth', city: 'Perth', country: 'Australia' },
+            { code: 'AKL', name: 'Auckland', city: 'Auckland', country: 'New Zealand' },
+            
+            // South America
+            { code: 'GRU', name: 'São Paulo Guarulhos', city: 'São Paulo', country: 'Brazil' },
+            { code: 'GIG', name: 'Rio de Janeiro', city: 'Rio de Janeiro', country: 'Brazil' },
+            { code: 'EZE', name: 'Buenos Aires Ezeiza', city: 'Buenos Aires', country: 'Argentina' },
+            { code: 'BOG', name: 'Bogotá', city: 'Bogotá', country: 'Colombia' },
+            { code: 'LIM', name: 'Lima', city: 'Lima', country: 'Peru' },
+            { code: 'SCL', name: 'Santiago', city: 'Santiago', country: 'Chile' },
+            
+            // Africa
+            { code: 'JNB', name: 'Johannesburg', city: 'Johannesburg', country: 'South Africa' },
+            { code: 'CPT', name: 'Cape Town', city: 'Cape Town', country: 'South Africa' },
+            { code: 'CAI', name: 'Cairo', city: 'Cairo', country: 'Egypt' },
+            { code: 'CMN', name: 'Casablanca', city: 'Casablanca', country: 'Morocco' },
+            { code: 'NBO', name: 'Nairobi', city: 'Nairobi', country: 'Kenya' },
+            
+            // Switzerland
+            { code: 'LUG', name: 'Lugano', city: 'Lugano', country: 'Switzerland' },
+        ];
+
+        function createAutocompleteInput(inputId, placeholder) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'relative';
+            wrapper.innerHTML = `
+                <input 
+                    type="text" 
+                    id="${inputId}" 
+                    placeholder="${placeholder}"
+                    autocomplete="off"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                />
+                <div id="${inputId}-dropdown" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden">
+                </div>
+            `;
+            
+            const input = wrapper.querySelector('input');
+            const dropdown = wrapper.querySelector('div');
+            
+            input.addEventListener('input', (e) => {
+                const value = e.target.value.toLowerCase();
+                if (value.length < 1) {
+                    dropdown.classList.add('hidden');
+                    return;
+                }
+                
+                const filtered = airports.filter(airport => 
+                    airport.code.toLowerCase().includes(value) ||
+                    airport.name.toLowerCase().includes(value) ||
+                    airport.city.toLowerCase().includes(value)
+                ).slice(0, 10);
+                
+                if (filtered.length === 0) {
+                    dropdown.classList.add('hidden');
+                    return;
+                }
+                
+                dropdown.innerHTML = filtered.map(airport => `
+                    <div class="px-4 py-2 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 last:border-b-0" 
+                         onclick="selectAirport('${inputId}', '${airport.code}', '${airport.name}', '${airport.city}')">
+                        <div class="font-semibold text-gray-800">${airport.code} - ${airport.name}</div>
+                        <div class="text-sm text-gray-600">${airport.city}, ${airport.country}</div>
+                    </div>
+                `).join('');
+                
+                dropdown.classList.remove('hidden');
+            });
+            
+            input.addEventListener('blur', () => {
+                setTimeout(() => dropdown.classList.add('hidden'), 200);
+            });
+            
+            input.addEventListener('focus', (e) => {
+                if (e.target.value.length >= 1) {
+                    e.target.dispatchEvent(new Event('input'));
+                }
+            });
+            
+            return wrapper;
+        }
+
+        function selectAirport(inputId, code, name, city) {
+            const input = document.getElementById(inputId);
+            input.value = `${code} - ${name}`;
+            input.dataset.code = code;
+            const dropdown = document.getElementById(`${inputId}-dropdown`);
+            dropdown.classList.add('hidden');
+        }
+
+        // Initialize with 1 airport input
+        function init() {
+            // Create destination autocomplete
+            const destContainer = document.getElementById('destinationContainer');
+            const destAutocomplete = createAutocompleteInput('destination', 'Type city or airport (e.g., "Milan" shows all 3 airports)');
+            destContainer.appendChild(destAutocomplete);
+            
+            addAirportInput();
+            
+            // Set default dates (tomorrow and 7 days from tomorrow)
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const nextWeek = new Date(tomorrow);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            
+            document.getElementById('departureDate').valueAsDate = tomorrow;
+            document.getElementById('returnDate').valueAsDate = nextWeek;
+        }
+
+        function addAirportInput() {
+            airportCount++;
+            const container = document.getElementById('departureAirports');
+            const div = document.createElement('div');
+            div.className = 'airport-input flex gap-2';
+            
+            const autocompleteWrapper = createAutocompleteInput(
+                `airport${airportCount}`, 
+                `Friend ${airportCount}: Type city or airport (e.g., "Milan" → MXP, LIN, BGY)`
+            );
+            
+            div.appendChild(autocompleteWrapper);
+            
+            // Only show remove button if there's more than one airport input
+            if (airportCount > 1) {
+                const removeButton = document.createElement('button');
+                removeButton.className = 'px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0';
+                removeButton.title = 'Remove this airport';
+                removeButton.innerHTML = '✕';
+                removeButton.onclick = () => removeAirportInput(removeButton);
+                div.appendChild(removeButton);
+            }
+            
+            container.appendChild(div);
+        }
+
+        function removeAirportInput(button) {
+            const container = document.getElementById('departureAirports');
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            }
+        }
+
+        function extractAirportCode(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return '';
+            
+            // Check if airport was selected from dropdown (has data-code)
+            if (input.dataset.code) {
+                return input.dataset.code;
+            }
+            
+            // Otherwise, try to extract code from the input value
+            const value = input.value.trim();
+            const match = value.match(/^([A-Z]{3})/);
+            if (match) return match[1];
+            
+            // Try to find matching airport code
+            const searchValue = value.toLowerCase();
+            const found = airports.find(airport => 
+                airport.code.toLowerCase() === searchValue ||
+                airport.name.toLowerCase() === searchValue ||
+                airport.city.toLowerCase() === searchValue
+            );
+            
+            return found ? found.code : value.substring(0, 3).toUpperCase();
+        }
+
+        function searchFlights() {
+            const destinationInput = document.getElementById('destination');
+            const destination = destinationInput ? destinationInput.value.trim() : '';
+            const departureDate = document.getElementById('departureDate').value;
+            const returnDate = document.getElementById('returnDate').value;
+
+            if (!destination) {
+                alert('Please select a destination airport!');
+                return;
+            }
+
+            if (!departureDate) {
+                alert('Please select a departure date!');
+                return;
+            }
+
+            // Collect all departure airports
+            const departureAirports = [];
+            const container = document.getElementById('departureAirports');
+            const airportDivs = container.querySelectorAll('.airport-input');
+            
+            airportDivs.forEach((div, index) => {
+                const input = div.querySelector('input');
+                if (input && input.value.trim()) {
+                    departureAirports.push({
+                        inputId: input.id,
+                        value: input.value.trim(),
+                        index: index
+                    });
+                }
+            });
+
+            if (departureAirports.length === 0) {
+                alert('Please enter at least one departure airport!');
+                return;
+            }
+
+            // Validate destination
+            const destCode = extractAirportCode('destination');
+            if (destCode.length !== 3) {
+                alert('Please select a valid destination airport!');
+                return;
+            }
+
+            // Format dates for URL
+            const departureDateFormatted = departureDate.replace(/-/g, '');
+            const returnDateFormatted = returnDate ? returnDate.replace(/-/g, '') : '';
+
+            // Display results
+            const resultsDiv = document.getElementById('results');
+            const resultsListDiv = document.getElementById('resultsList');
+            resultsListDiv.innerHTML = '';
+            resultsDiv.classList.remove('hidden');
+
+            // Create a card for each friend
+            const allUrls = [];
+            
+            departureAirports.forEach((airport) => {
+                const originCode = extractAirportCode(airport.inputId);
+                
+                if (originCode.length !== 3) {
+                    return; // Skip invalid codes
+                }
+                
+                // Build Google Flights URL
+                let url = `https://www.google.com/travel/flights?q=flights%20from%20${originCode}%20to%20${destCode}`;
+                
+                if (departureDate) {
+                    url += `%20on%20${departureDateFormatted}`;
+                }
+                
+                if (returnDate) {
+                    url += `%20returning%20${returnDateFormatted}`;
+                }
+
+                allUrls.push({ url, originCode, index: airport.index });
+
+                // Get airport names for display
+                const originAirport = airports.find(a => a.code === originCode);
+                const destAirport = airports.find(a => a.code === destCode);
+                
+                const originDisplay = originAirport ? `${originCode} - ${originAirport.name}` : originCode;
+                const destDisplay = destAirport ? `${destCode} - ${destAirport.name}` : destCode;
+
+                // Create result card
+                const resultCard = document.createElement('div');
+                resultCard.className = 'bg-gradient-to-r from-indigo-50 to-blue-50 rounded-xl p-5 border-2 border-indigo-200 hover:border-indigo-400 transition-all hover:shadow-md';
+                resultCard.innerHTML = `
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="bg-indigo-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm flex-shrink-0">
+                                    ${airport.index + 1}
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-gray-800 text-base truncate">${originDisplay}</p>
+                                    <p class="text-sm text-gray-600 truncate">→ ${destDisplay}</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-600 ml-10">
+                                ${departureDate}${returnDate ? ' - ' + returnDate : ' (one-way)'}
+                            </p>
+                        </div>
+                        <a 
+                            href="${url}" 
+                            target="_blank"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors shadow-md hover:shadow-lg flex items-center gap-2 flex-shrink-0"
+                        >
+                            <span>Search</span>
+                            <span>→</span>
+                        </a>
+                    </div>
+                `;
+                resultsListDiv.appendChild(resultCard);
+            });
+        }
+
+        function openAllTabs() {
+            if (window.currentSearchUrls && window.currentSearchUrls.length > 0) {
+                window.currentSearchUrls.forEach((url, index) => {
+                    // Small delay between opening tabs to avoid browser blocking
+                    setTimeout(() => {
+                        window.open(url, '_blank');
+                    }, index * 100);
+                });
+            }
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
